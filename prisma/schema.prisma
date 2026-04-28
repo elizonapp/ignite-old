@@ -1,0 +1,1172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                        String                   @id @default(cuid())
+  email                     String                   @unique
+  username                  String?                  @unique
+  passwordHash              String
+  firstName                 String?
+  lastName                  String?
+  role                      UserRole                 @default(USER)
+  balance                   Float                    @default(0)
+  affiliateBalance          Float                    @default(0)
+  isActive                  Boolean                  @default(true)
+  isEmailVerified           Boolean                  @default(false)
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+  lastLogin                 DateTime?
+  lastPasswordChange        DateTime?
+  proxmoxUsername           String?                  @unique
+  accountType               AccountType              @default(PERSONAL)
+  verificationStatus        VerificationStatus       @default(PENDING)
+  verificationLimit         Float                    @default(250.0)
+  addresses                 Address[]
+  AffiliateCodeUsage        AffiliateCodeUsage[]
+  affiliateCodes            AffiliateCode[]
+  affiliateEarnings         AffiliateEarning[]
+  affiliatePayouts          AffiliatePayout[]
+  affiliateRequests         AffiliateRequest[]
+  processedDeletionRequests DeletionRequest[]        @relation("DeletionRequestProcessor")
+  deletionRequests          DeletionRequest[]
+  dismissedAlerts           DismissedAlert[]
+  emailVerificationTokens   EmailVerificationToken[]
+  files                     File[]
+  invoiceQueue              InvoiceQueue[]
+  invoices                  Invoice[]
+  ipv4Assignments           IPv4Assignment[]
+  ipv4Reservations          IPv4Reservation[]        @relation("IPv4Reservations")
+  ipv4ReservationsUser      IPv4Reservation[]        @relation("IPv4ReservationsUser")
+  notifications             Notification[]
+  fulfilledOrders           Order[]                  @relation("OrderFulfiller")
+  orders                    Order[]
+  passwordResetTokens       PasswordResetToken[]
+  sdnNetworks               SDNNetwork[]
+  grantedPermissions        ServicePermission[]      @relation("GrantedServicePermissions")
+  servicePermissions        ServicePermission[]
+  services                  Service[]
+  sessions                  Session[]
+  ticketComments            TicketComment[]
+  assignedTickets           Ticket[]                 @relation("AssignedTickets")
+  tickets                   Ticket[]
+  transactions              Transaction[]
+  twoFactor                 TwoFactor?
+  vxlanConfigs              VXLANConfig[]
+  verificationDocuments     VerificationDocument[]
+  businessDetails           BusinessDetails?
+  verifiedDocuments         VerificationDocument[]   @relation("DocumentVerifier")
+  priceAdjustmentLogs       PriceAdjustmentLog[]     @relation("PriceAdjustmentChanger")
+  upgradeRequest            AccountUpgradeRequest?
+  reviewedUpgradeRequests   AccountUpgradeRequest[]  @relation("UpgradeRequestReviewer")
+  reviewedInsuranceClaims   InsuranceClaim[]         @relation("InsuranceClaimReviewer")
+  activityLogs              ActivityLog[]
+  insuranceClaims           InsuranceClaim[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  ipAddress String?
+  userAgent String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "sessions_userId_fkey")
+  @@map("sessions")
+}
+
+model TwoFactor {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  secret      String
+  backupCodes String
+  isEnabled   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("two_factor")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "password_reset_tokens_userId_fkey")
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "email_verification_tokens_userId_fkey")
+  @@map("email_verification_tokens")
+}
+
+model Transaction {
+  id          String            @id @default(cuid())
+  userId      String
+  type        TransactionType
+  amount      Float
+  description String
+  status      TransactionStatus @default(PENDING)
+  reference   String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "transactions_userId_fkey")
+  @@map("transactions")
+}
+
+model Invoice {
+  id          String              @id @default(cuid())
+  userId      String
+  number      String              @unique
+  amount      Float
+  status      InvoiceStatus       @default(UNPAID)
+  dueDate     DateTime
+  paidAt      DateTime?
+  description String
+  items       String
+  sevdeskId   Int?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  attachments InvoiceAttachment[]
+  user        User                @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "invoices_userId_fkey")
+  @@map("invoices")
+}
+
+model InvoiceQueue {
+  id          String             @id @default(cuid())
+  userId      String
+  amount      Float
+  description String
+  items       String
+  dueDate     DateTime
+  status      InvoiceQueueStatus @default(PENDING)
+  retryCount  Int                @default(0)
+  maxRetries  Int                @default(5)
+  lastError   String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  processedAt DateTime?
+  invoiceId   String?            @unique
+  user        User               @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "invoice_queue_userId_fkey")
+  @@index([status])
+  @@map("invoice_queue")
+}
+
+model Ticket {
+  id          String             @id @default(cuid())
+  userId      String
+  assignedTo  String?
+  title       String
+  description String
+  status      TicketStatus       @default(OPEN)
+  priority    Priority           @default(MEDIUM)
+  category    String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  closedAt    DateTime?
+  attachments TicketAttachment[]
+  comments    TicketComment[]
+  assignee    User?              @relation("AssignedTickets", fields: [assignedTo], references: [id])
+  user        User               @relation(fields: [userId], references: [id])
+
+  @@index([assignedTo], map: "tickets_assignedTo_fkey")
+  @@index([userId], map: "tickets_userId_fkey")
+  @@map("tickets")
+}
+
+model TicketComment {
+  id        String   @id @default(cuid())
+  ticketId  String
+  userId    String?
+  content   String
+  isAdmin   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([ticketId], map: "ticket_comments_ticketId_fkey")
+  @@index([userId], map: "ticket_comments_userId_fkey")
+  @@map("ticket_comments")
+}
+
+model File {
+  id                 String              @id @default(cuid())
+  filename           String
+  storedName         String
+  filepath           String
+  filesize           Int
+  mimetype           String?
+  uploadedBy         String
+  createdAt          DateTime            @default(now())
+  user               User                @relation(fields: [uploadedBy], references: [id])
+  invoiceAttachments InvoiceAttachment[]
+  ticketAttachments  TicketAttachment[]
+
+  @@index([uploadedBy], map: "files_uploadedBy_fkey")
+  @@map("files")
+}
+
+model TicketAttachment {
+  id        String   @id @default(cuid())
+  ticketId  String
+  fileId    String
+  createdAt DateTime @default(now())
+  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([fileId], map: "ticket_attachments_fileId_fkey")
+  @@index([ticketId], map: "ticket_attachments_ticketId_fkey")
+  @@map("ticket_attachments")
+}
+
+model InvoiceAttachment {
+  id        String   @id @default(cuid())
+  invoiceId String
+  fileId    String
+  createdAt DateTime @default(now())
+  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([fileId], map: "invoice_attachments_fileId_fkey")
+  @@index([invoiceId], map: "invoice_attachments_invoiceId_fkey")
+  @@map("invoice_attachments")
+}
+
+model Service {
+  id               String              @id @default(cuid())
+  userId           String
+  productId        String
+  name             String
+  type             ServiceType
+  status           ServiceStatus       @default(PENDING)
+  configuration    String              @db.Text
+  autoRenew        Boolean             @default(true)
+  expiresAt        DateTime
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  ipAddress        String?
+  orderId          String?
+  rackNumber       String?
+  serverPassword   String?
+  serverUsername   String?
+  unitHeight       String?
+  unitPosition     String?
+  deletionRequests DeletionRequest[]
+  ipv4Assignments  IPv4Assignment[]
+  permissions      ServicePermission[]
+  order            Order?              @relation(fields: [orderId], references: [id])
+  product          Product             @relation(fields: [productId], references: [id])
+  user             User                @relation(fields: [userId], references: [id])
+
+  @@index([productId], map: "services_productId_fkey")
+  @@index([userId], map: "services_userId_fkey")
+  @@index([orderId], map: "services_orderId_fkey")
+  @@map("services")
+}
+
+model ServicePermission {
+  id          String   @id @default(cuid())
+  serviceId   String
+  userId      String
+  grantedBy   String
+  permissions String // JSON array of ServicePermissionType
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  grantor     User     @relation("GrantedServicePermissions", fields: [grantedBy], references: [id])
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, userId])
+  @@index([serviceId], map: "service_permissions_serviceId_fkey")
+  @@index([userId], map: "service_permissions_userId_fkey")
+  @@index([grantedBy], map: "service_permissions_grantedBy_fkey")
+  @@map("service_permissions")
+}
+
+model Product {
+  id                  String        @id @default(cuid())
+  name                String
+  type                ProductType
+  category            String
+  description         String
+  status              ProductStatus @default(ACTIVE)
+  basePrice           Float
+  configuration       String        @db.Text
+  features            String        @db.Text
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  cpuFamily           String?
+  cpuPricePerVCore    Float?
+  ramPricePerGB       Float?
+  storagePricePer10GB Float?
+  orders              Order[]
+  services            Service[]
+
+  @@map("products")
+}
+
+model Statistic {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Float
+  metadata  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("statistics")
+}
+
+model Discount {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  type        DiscountType
+  value       Float
+  description String?
+  maxUses     Int?
+  usedCount   Int          @default(0)
+  minAmount   Float?
+  maxDiscount Float?
+  validFrom   DateTime     @default(now())
+  validUntil  DateTime?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("discounts")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType @default(INFO)
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "notifications_userId_fkey")
+  @@map("notifications")
+}
+
+model Order {
+  id                  String               @id @default(cuid())
+  userId              String
+  productId           String
+  serviceName         String
+  amount              Float
+  status              OrderStatus          @default(PENDING)
+  orderType           OrderType            @default(DEDICATED_SERVER)
+  rackNumber          String?
+  unitPosition        String?
+  unitHeight          String?
+  ipAddress           String?
+  serverUsername      String?
+  serverPassword      String?
+  fulfilledBy         String?
+  fulfilledAt         DateTime?
+  notes               String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  affiliateCodeUsages AffiliateCodeUsage[]
+  affiliateEarnings   AffiliateEarning[]
+  fulfiller           User?                @relation("OrderFulfiller", fields: [fulfilledBy], references: [id])
+  product             Product              @relation(fields: [productId], references: [id])
+  user                User                 @relation(fields: [userId], references: [id])
+  services            Service[]
+
+  @@index([userId], map: "orders_userId_fkey")
+  @@index([productId], map: "orders_productId_fkey")
+  @@index([fulfilledBy], map: "orders_fulfilledBy_fkey")
+  @@map("orders")
+}
+
+model DeletionRequest {
+  id          String                @id @default(cuid())
+  userId      String
+  serviceId   String
+  reason      String?
+  status      DeletionRequestStatus @default(PENDING)
+  requestedAt DateTime              @default(now())
+  processedBy String?
+  processedAt DateTime?
+  notes       String?
+  processor   User?                 @relation("DeletionRequestProcessor", fields: [processedBy], references: [id])
+  service     Service               @relation(fields: [serviceId], references: [id])
+  user        User                  @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "deletion_requests_userId_fkey")
+  @@index([serviceId], map: "deletion_requests_serviceId_fkey")
+  @@index([processedBy], map: "deletion_requests_processedBy_fkey")
+  @@map("deletion_requests")
+}
+
+model Setting {
+  id          String      @id @default(cuid())
+  key         String      @unique
+  value       String
+  type        SettingType
+  category    String
+  label       String
+  description String?
+  min         Float?
+  max         Float?
+  options     String?
+  required    Boolean     @default(false)
+  visible     Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@map("settings")
+}
+
+model AffiliateCode {
+  id                   String               @id @default(cuid())
+  code                 String               @unique
+  userId               String
+  description          String?
+  singleTimePercentage Float
+  recurringPercentage  Float
+  maxUses              Int?
+  usedCount            Int                  @default(0)
+  productCategories    String?
+  isActive             Boolean              @default(true)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  codeUsages           AffiliateCodeUsage[]
+  user                 User                 @relation(fields: [userId], references: [id])
+  earnings             AffiliateEarning[]
+
+  @@index([userId], map: "affiliate_codes_userId_fkey")
+  @@map("affiliate_codes")
+}
+
+model AffiliateRequest {
+  id                  String                 @id @default(cuid())
+  userId              String
+  requestedPercentage Float?
+  currentPercentage   Float?
+  status              AffiliateRequestStatus @default(PENDING)
+  requestType         AffiliateRequestType   @default(NEW_CODE)
+  message             String?
+  adminNotes          String?
+  termsAccepted       Boolean                @default(false)
+  termsAcceptedAt     DateTime?
+  requestedAt         DateTime               @default(now())
+  reviewedAt          DateTime?
+  reviewedBy          String?
+  lastRequestAt       DateTime?
+  user                User                   @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "affiliate_requests_userId_fkey")
+  @@map("affiliate_requests")
+}
+
+model AffiliateEarning {
+  id              String                 @id @default(cuid())
+  userId          String
+  affiliateCodeId String
+  orderId         String?
+  amount          Float
+  earningType     AffiliateEarningType
+  status          AffiliateEarningStatus @default(PENDING)
+  deliveredAt     DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  affiliateCode   AffiliateCode          @relation(fields: [affiliateCodeId], references: [id])
+  order           Order?                 @relation(fields: [orderId], references: [id])
+  user            User                   @relation(fields: [userId], references: [id])
+
+  @@index([affiliateCodeId], map: "affiliate_earnings_affiliateCodeId_fkey")
+  @@index([orderId], map: "affiliate_earnings_orderId_fkey")
+  @@index([userId], map: "affiliate_earnings_userId_fkey")
+  @@map("affiliate_earnings")
+}
+
+model AffiliatePayout {
+  id          String                @id @default(cuid())
+  userId      String
+  amount      Float
+  iban        String
+  status      AffiliatePayoutStatus @default(PENDING)
+  requestedAt DateTime              @default(now())
+  processedAt DateTime?
+  notes       String?
+  user        User                  @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "affiliate_payouts_userId_fkey")
+  @@map("affiliate_payouts")
+}
+
+model AffiliateCodeUsage {
+  id              String        @id @default(cuid())
+  affiliateCodeId String
+  orderId         String
+  userId          String
+  discountAmount  Float
+  createdAt       DateTime      @default(now())
+  affiliateCode   AffiliateCode @relation(fields: [affiliateCodeId], references: [id])
+  order           Order         @relation(fields: [orderId], references: [id])
+  user            User          @relation(fields: [userId], references: [id])
+
+  @@unique([affiliateCodeId, orderId])
+  @@index([orderId], map: "affiliate_code_usages_orderId_fkey")
+  @@index([userId], map: "affiliate_code_usages_userId_fkey")
+  @@map("affiliate_code_usages")
+}
+
+model DismissedAlert {
+  id          String   @id @default(cuid())
+  alertId     String
+  alertType   String
+  dismissedAt DateTime @default(now())
+  dismissedBy String
+  user        User     @relation(fields: [dismissedBy], references: [id])
+
+  @@unique([alertId, alertType])
+  @@index([dismissedBy], map: "dismissed_alerts_dismissedBy_fkey")
+  @@map("dismissed_alerts")
+}
+
+model IPv4Block {
+  id             String             @id @default(cuid())
+  name           String
+  network        String
+  gateway        String
+  subnetMask     String
+  allocationType IPv4AllocationType @default(SUBNET)
+  datacenter     String
+  isActive       Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  assignments    IPv4Assignment[]
+  reservations   IPv4Reservation[]
+  trafficStats   IPv4TrafficStat[]
+  vxlanConfigs   VXLANConfig[]
+  // OVH-spezifische Felder
+  ovhServerName  String? // OVH Service Name (z.B. "ns3203206.ip-141-95-33.eu")
+  ovhRouterName  String? // Router-Name bei OVH
+  ovhRegion      String? // Server-Region (z.B. "GRA11", "SBG5")
+  lastOvhSync    DateTime? // Letzte Synchronisierung mit OVH
+
+  @@map("ipv4_blocks")
+}
+
+model OvhSyncQueue {
+  id           String             @id @default(cuid())
+  serverName   String // OVH Server Name
+  ipAddress    String // IP-Adresse die synchronisiert werden soll
+  blockNetwork String? // Optional: Block-Netzwerk (z.B. "5.175.214.0/24")
+  actionType   String? // Optional: Type of action (MAC_CREATE, MAC_DELETE, MAC_REGENERATE, RDNS_SET, etc.)
+  delayMinutes Int                @default(2) // Delay in minutes before sync (default: 2 minutes)
+  scheduledAt  DateTime // When to process this sync
+  status       OvhSyncQueueStatus @default(PENDING)
+  retryCount   Int                @default(0)
+  maxRetries   Int                @default(3)
+  lastError    String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  processedAt  DateTime?
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@index([serverName])
+  @@index([ipAddress])
+  @@map("ovh_sync_queue")
+}
+
+model IPv4Assignment {
+  id                    String            @id @default(cuid())
+  ipv4BlockId           String
+  serviceId             String?
+  userId                String?
+  ipAddress             String            @unique
+  subnetMask            String
+  gateway               String
+  macAddress            String?
+  isReserved            Boolean           @default(false)
+  isActive              Boolean           @default(true)
+  assignedAt            DateTime          @default(now())
+  releasedAt            DateTime?
+  notes                 String?
+  ipv4Block             IPv4Block         @relation(fields: [ipv4BlockId], references: [id])
+  service               Service?          @relation(fields: [serviceId], references: [id])
+  user                  User?             @relation(fields: [userId], references: [id])
+  trafficStats          IPv4TrafficStat[]
+  macBindings           MACBinding[]
+  vxlanConfigs          VXLANConfig[]
+  // OVH-spezifische Felder
+  ovhMacAddress         String? // MAC-Adresse bei OVH (falls unterschiedlich)
+  ovhVirtualMachineName String? // Virtual Machine Name bei OVH
+  reverseDNS            String? // Reverse DNS Eintrag
+  lastOvhSync           DateTime? // Letzte Synchronisierung mit OVH
+
+  @@index([ipv4BlockId])
+  @@index([serviceId])
+  @@index([userId])
+  @@map("ipv4_assignments")
+}
+
+model IPv4Reservation {
+  id             String    @id @default(cuid())
+  ipv4BlockId    String
+  userId         String?
+  ipAddress      String    @unique
+  reason         String
+  reservedBy     String
+  reservedAt     DateTime  @default(now())
+  expiresAt      DateTime?
+  isActive       Boolean   @default(true)
+  ipv4Block      IPv4Block @relation(fields: [ipv4BlockId], references: [id])
+  reservedByUser User      @relation("IPv4Reservations", fields: [reservedBy], references: [id])
+  user           User?     @relation("IPv4ReservationsUser", fields: [userId], references: [id])
+
+  @@index([ipv4BlockId])
+  @@index([userId])
+  @@index([reservedBy])
+  @@map("ipv4_reservations")
+}
+
+model VXLANConfig {
+  id               String          @id @default(cuid())
+  name             String
+  vni              Int             @unique
+  ipv4BlockId      String?
+  ipv4AssignmentId String?
+  userId           String?
+  isDatacenterWide Boolean         @default(false)
+  isForced         Boolean         @default(false)
+  config           String
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  ipv4Assignment   IPv4Assignment? @relation(fields: [ipv4AssignmentId], references: [id])
+  ipv4Block        IPv4Block?      @relation(fields: [ipv4BlockId], references: [id])
+  user             User?           @relation(fields: [userId], references: [id])
+
+  @@index([ipv4BlockId])
+  @@index([ipv4AssignmentId])
+  @@index([userId])
+  @@map("vxlan_configs")
+}
+
+model SDNNetwork {
+  id            String   @id @default(cuid())
+  name          String
+  userId        String
+  datacenter    String
+  networkConfig String
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("sdn_networks")
+}
+
+model IPv4TrafficStat {
+  id               String          @id @default(cuid())
+  ipv4BlockId      String?
+  ipv4AssignmentId String?
+  ipAddress        String
+  bytesIn          Int             @default(0)
+  bytesOut         Int             @default(0)
+  packetsIn        Int             @default(0)
+  packetsOut       Int             @default(0)
+  timestamp        DateTime        @default(now())
+  billingPeriod    String
+  ipv4Assignment   IPv4Assignment? @relation(fields: [ipv4AssignmentId], references: [id])
+  ipv4Block        IPv4Block?      @relation(fields: [ipv4BlockId], references: [id])
+
+  @@index([ipv4BlockId])
+  @@index([ipv4AssignmentId])
+  @@index([ipAddress])
+  @@index([timestamp])
+  @@index([billingPeriod])
+  @@map("ipv4_traffic_stats")
+}
+
+model MACBinding {
+  id               String         @id @default(cuid())
+  macAddress       String         @unique
+  ipv4AssignmentId String
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  ipv4Assignment   IPv4Assignment @relation(fields: [ipv4AssignmentId], references: [id])
+
+  @@index([ipv4AssignmentId])
+  @@map("mac_bindings")
+}
+
+model VerificationDocument {
+  id               String                     @id @default(cuid())
+  userId           String
+  documentType     VerificationDocumentType
+  fileName         String
+  storedName       String
+  filePath         String
+  fileSize         Int
+  mimeType         String
+  status           DocumentVerificationStatus @default(PENDING)
+  uploadedAt       DateTime                   @default(now())
+  verifiedAt       DateTime?
+  verifiedBy       String?
+  rejectionReason  String?
+  metadata         String?
+  // Consolidated verification fields
+  verificationType VerificationType           @default(DOCUMENT)
+  businessDetails  String? // JSON for business verification
+  user             User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifier         User?                      @relation("DocumentVerifier", fields: [verifiedBy], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([documentType])
+  @@index([verificationType])
+  @@map("verification_documents")
+}
+
+model BusinessDetails {
+  id                   String       @id @default(cuid())
+  userId               String       @unique
+  companyName          String
+  taxNumber            String?
+  vatNumber            String?
+  businessType         BusinessType
+  isRegisteredBusiness Boolean      @default(false)
+  isRegisteredVerein   Boolean      @default(false)
+  isSociety            Boolean      @default(false)
+  isAuthorizedPerson   Boolean      @default(false)
+  hasHandelsregister   Boolean      @default(false)
+  hasGewerbeanmeldung  Boolean      @default(true)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("business_details")
+}
+
+model PriceAdjustmentLog {
+  id             String              @id @default(cuid())
+  accountType    AccountType
+  adjustmentType PriceAdjustmentType
+  oldPercentage  Float
+  newPercentage  Float
+  changedBy      String
+  changedAt      DateTime            @default(now())
+  reason         String?
+  user           User                @relation("PriceAdjustmentChanger", fields: [changedBy], references: [id])
+
+  @@index([accountType])
+  @@index([changedAt])
+  @@map("price_adjustment_logs")
+}
+
+model AccountUpgradeRequest {
+  id              String               @id @default(cuid())
+  userId          String               @unique
+  requestedAt     DateTime             @default(now())
+  status          UpgradeRequestStatus @default(PENDING)
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  rejectionReason String?
+  notes           String?
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewer        User?                @relation("UpgradeRequestReviewer", fields: [reviewedBy], references: [id])
+
+  @@index([status])
+  @@index([requestedAt])
+  @@map("account_upgrade_requests")
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  firstName  String
+  lastName   String
+  company    String?
+  address    String
+  city       String
+  postalCode String   @default("12345")
+  country    String   @default("Germany")
+  vatNumber  String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model ActivityLog {
+  id           String       @id @default(cuid())
+  userId       String
+  activityType ActivityType
+  title        String
+  description  String?
+  metadata     String? // JSON for additional data
+  createdAt    DateTime     @default(now())
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([activityType])
+  @@map("activity_logs")
+}
+
+model InsuranceClaim {
+  id                       String               @id @default(cuid())
+  userId                   String
+  accountType              AccountType
+  // Company fields
+  incidentDate             DateTime?
+  incidentTime             String?
+  outageDuration           String?
+  outageDurationUnit       String?
+  affectedServices         String? // JSON array
+  damageCause              String?
+  damageCauseOther         String?
+  originKnown              Boolean?
+  originDescription        String?
+  revenueLoss              Boolean?
+  revenueLossAmount        String?
+  revenueProofFile         String?
+  economicDamage           Boolean?
+  economicDamageAmount     String?
+  economicProofFile        String?
+  ownResponsibility        String?
+  // Personal fields
+  affectedService          String?
+  serviceIssue             Boolean?
+  serviceIssueType         String?
+  serviceIssueOther        String?
+  additionalProblems       String? // JSON array
+  outageDetection          String?
+  outageDetectionOther     String?
+  ownResponsibilityPrivate String?
+  dataLoss                 Boolean?
+  // Common fields
+  claimCompensation        Boolean?
+  compensationAmount       String?
+  compensationCalculation  String?
+  compensationDocuments    String? // JSON array of file paths
+  contactEmail             String
+  contactPhone             String?
+  additionalNotes          String?
+  signature                String
+  selectedAddress          String? // JSON
+  // Confirmations
+  authorizedToReport       Boolean?
+  confirmTruthfulness      Boolean
+  confirmDataSharing       Boolean
+  status                   InsuranceClaimStatus @default(PENDING)
+  reviewedBy               String?
+  reviewedAt               DateTime?
+  rejectionReason          String?
+  notes                    String?
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+  user                     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewer                 User?                @relation("InsuranceClaimReviewer", fields: [reviewedBy], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("insurance_claims")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPPORT
+}
+
+enum ServicePermissionType {
+  POWER_MANAGEMENT
+  REMOTE_CONSOLE
+  IP_MANAGEMENT
+  BACKUP_ACCESS
+  MONITORING
+  CONFIGURATION
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  PAYMENT
+  REFUND
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ServiceType {
+  VPS
+  DEDICATED
+  DOMAIN
+  SSL
+}
+
+enum ServiceStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  EXPIRED
+  FAILED
+}
+
+enum ProductType {
+  VPS
+  DEDICATED
+  ADDON
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  SOLD_OUT
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum OrderStatus {
+  PENDING
+  FULFILLED
+  CANCELLED
+}
+
+enum OrderType {
+  DEDICATED_SERVER
+  VPS
+  ADDON
+}
+
+enum DeletionRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum InvoiceQueueStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum OvhSyncQueueStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum SettingType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+  SELECT
+  MULTISELECT
+}
+
+enum AffiliateRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COOLDOWN
+}
+
+enum AffiliateRequestType {
+  NEW_CODE
+  QUOTE_ADJUSTMENT
+}
+
+enum AffiliateEarningType {
+  SINGLE_TIME
+  RECURRING
+}
+
+enum AffiliateEarningStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum AffiliatePayoutStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum IPv4AllocationType {
+  SUBNET
+  INDIVIDUAL
+}
+
+enum AccountType {
+  PERSONAL
+  BUSINESS
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  UNDER_REVIEW
+}
+
+enum VerificationDocumentType {
+  ID_CARD
+  PASSPORT
+  BIRTH_CERTIFICATE
+  PARENT_ID_CARD
+  REGISTRATION_CERTIFICATE
+  HANDELSREGISTER
+  GEWERBEANMELDUNG
+  VEREINSREGISTER
+  FOUNDATION_PROTOCOL
+  NOTARIAL_CERTIFICATE
+  PARTNERSHIP_CONTRACT
+  AUTHORIZATION_LETTER
+}
+
+enum DocumentVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  UNDER_REVIEW
+}
+
+enum BusinessType {
+  INDIVIDUAL
+  VEREIN
+  GESELLSCHAFT
+  CORPORATION
+}
+
+enum PriceAdjustmentType {
+  INCREASE
+  DECREASE
+  RESET
+}
+
+enum UpgradeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum VerificationType {
+  DOCUMENT
+  BUSINESS
+  ACCOUNT_UPGRADE
+  IDENTITY
+}
+
+enum ActivityType {
+  INVOICE_CREATED
+  INVOICE_PAID
+  SERVICE_CREATED
+  SERVICE_PROVISIONED
+  SERVICE_RESTARTED
+  SERVICE_STOPPED
+  SERVICE_STARTED
+  SERVICE_CANCELLED
+  SERVICE_DELETED
+  SERVICE_SUSPENDED
+  SERVICE_REACTIVATED
+  TICKET_CREATED
+  TICKET_REPLIED
+  TICKET_CLOSED
+  TRANSACTION_COMPLETED
+  ACCOUNT_VERIFIED
+  ACCOUNT_UPGRADED
+  PASSWORD_CHANGED
+  ORDER_PLACED
+  ORDER_COMPLETED
+}
+
+enum InsuranceClaimStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  COMPLETED
+}

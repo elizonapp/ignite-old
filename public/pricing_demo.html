@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing Management - Elizon Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #111827; color: #f3f4f6; }
+        .gradient-border { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen bg-gray-900">
+        <!-- Header -->
+        <div class="px-8 pt-8 pb-4">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-100 mb-4 flex items-center gap-3">
+                        <span class="inline-block w-2 h-8 bg-gradient-to-b from-yellow-400 to-yellow-500 rounded-full"></span>
+                        Pricing Management
+                    </h1>
+                    <p class="text-gray-400">Configure pricing for CPU families, IPv4 addresses, and services</p>
+                </div>
+                <button class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg font-semibold transition-colors">
+                    ← Back to Admin
+                </button>
+            </div>
+        </div>
+
+        <!-- CPU Families Pricing -->
+        <div class="px-8">
+            <div class="bg-gray-800/50 border border-gray-700/50 rounded-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-700/50">
+                    <h2 class="text-xl font-semibold text-gray-100">
+                        CPU Families Pricing
+                    </h2>
+                    <p class="text-gray-400 text-sm">Configure base prices and per-unit costs for CPU families</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-700/30">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    CPU Family
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    Base Price (€)
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    RAM/GB (€)
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    CPU/vCore (€)
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    Storage/10GB (€)
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                                    Actions
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-700/50">
+                            <!-- Intel Xeon Row -->
+                            <tr class="hover:bg-gray-700/20">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-100">
+                                            Intel Xeon
+                                        </div>
+                                        <div class="text-sm text-gray-400">
+                                            Reliable Intel Xeon CPUs for general purpose servers
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">3.80</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">0.30</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">0.35</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">0.200</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button class="text-blue-400 hover:text-blue-300 p-1 rounded" title="Edit Pricing">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Intel Xeon Gold Row (Editing Mode) -->
+                            <tr class="hover:bg-gray-700/20 bg-gray-700/10">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-100">
+                                            Intel Xeon Gold
+                                        </div>
+                                        <div class="text-sm text-gray-400">
+                                            Premium Intel Xeon Gold CPUs for enterprise-grade performance
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <input type="number" step="0.01" value="4.10" 
+                                           class="w-20 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-gray-100 text-sm focus:ring-2 focus:ring-blue-500" />
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <input type="number" step="0.01" value="0.38" 
+                                           class="w-20 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-gray-100 text-sm focus:ring-2 focus:ring-blue-500" />
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <input type="number" step="0.01" value="0.40" 
+                                           class="w-20 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-gray-100 text-sm focus:ring-2 focus:ring-blue-500" />
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <input type="number" step="0.001" value="0.250" 
+                                           class="w-20 px-2 py-1 bg-gray-700 border border-gray-600 rounded text-gray-100 text-sm focus:ring-2 focus:ring-blue-500" />
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <div class="flex space-x-2">
+                                        <button class="text-green-400 hover:text-green-300 p-1 rounded" title="Save Changes">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                            </svg>
+                                        </button>
+                                        <button class="text-red-400 hover:text-red-300 p-1 rounded" title="Cancel">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- AMD EPYC Row -->
+                            <tr class="hover:bg-gray-700/20">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div>
+                                        <div class="text-sm font-medium text-gray-100">
+                                            AMD EPYC
+                                        </div>
+                                        <div class="text-sm text-gray-400">
+                                            High performance AMD EPYC CPUs for compute-intensive workloads
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">4.50</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">0.35</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">0.45</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-100">0.300</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button class="text-blue-400 hover:text-blue-300 p-1 rounded" title="Edit Pricing">
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Badge -->
+        <div class="px-8 mt-6">
+            <div class="bg-green-900/20 border border-green-700/50 rounded-lg p-4">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <svg class="h-5 w-5 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-green-400">
+                            ✅ Database Integration Complete
+                        </h3>
+                        <div class="mt-2 text-sm text-green-300">
+                            <p>Pricing API is now fully integrated with the database. All changes are automatically saved and synced across the application.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
